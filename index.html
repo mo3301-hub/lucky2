@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จับฉลากของขวัญ | Gift Lucky Draw</title>
+  <!-- ใช้ฟอนต์ภาษาไทยอ่านง่าย (หากไม่มีเน็ตจะใช้ฟอนต์ระบบสำรองอัตโนมัติ) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- แคนวาสสำหรับเอฟเฟกต์กระดาษโปรย (Confetti) -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-container">
+    <!-- 1. ส่วนหัวเว็บไซต์ -->
+    <header class="header">
+      <div class="header-decor">✨ 🎁 ✨ 🎁 ✨</div>
+      <h1>Gift Lucky Draw</h1>
+      <p class="subtitle">โปรแกรมจับฉลากของขวัญสุดพิเศษ — สุ่มจริง ลุ้นสนุก ไม่ซ้ำแน่นอน!</p>
+    </header>
+
+    <!-- แถบแจ้งเตือนข้อความ (Toast / Alert Banner) -->
+    <div id="statusBanner" class="status-banner hidden" role="alert"></div>
+
+    <!-- 6. ส่วนควบคุมหลักด้านบน -->
+    <section class="control-bar card">
+      <div class="stats-group">
+        <div class="stat-pill">
+          <span class="stat-label">เหลือให้สุ่ม</span>
+          <strong id="remainingCount">0</strong>
+        </div>
+        <div class="stat-pill accent">
+          <span class="stat-label">จับไปแล้ว</span>
+          <strong id="drawnCount">0</strong>
+        </div>
+        <div class="stat-pill total">
+          <span class="stat-label">ทั้งหมด</span>
+          <strong id="totalCount">0</strong>
+        </div>
+      </div>
+      <div class="control-buttons">
+        <button id="soundToggleBtn" class="btn btn-outline" type="button" title="เปิดหรือปิดเสียงประกอบ">
+          🔊 เสียง: เปิด
+        </button>
+        <button id="newRoundBtn" class="btn btn-gold" type="button" title="คืนตัวเลขทั้งหมดกลับมาเพื่อเริ่มรอบใหม่">
+          🔄 เริ่มรอบใหม่
+        </button>
+        <button id="resetAllBtn" class="btn btn-danger-outline" type="button" title="ล้างข้อมูลทั้งหมด">
+          🗑️ รีเซ็ต
+        </button>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- 2. ส่วนตั้งค่าตัวเลข -->
+      <section class="card setup-section">
+        <div class="section-header">
+          <h2>1. ตั้งค่าหมายเลขฉลาก</h2>
+          <span id="lockBadge" class="badge badge-open">แก้ไขได้</span>
+        </div>
+
+        <!-- โหมดเลือกวิธีเพิ่มตัวเลข -->
+        <div class="tab-buttons">
+          <button id="tabRangeBtn" class="tab-btn active" type="button">กำหนดช่วงตัวเลข</button>
+          <button id="tabCustomBtn" class="tab-btn" type="button">กรอกตัวเลขเอง</button>
+        </div>
+
+        <!-- ฟอร์มกำหนดช่วง -->
+        <div id="rangePanel" class="tab-panel">
+          <div class="input-row">
+            <div class="input-group">
+              <label for="rangeStart">ตั้งแต่เลข</label>
+              <input type="number" id="rangeStart" value="1" min="0" />
+            </div>
+            <span class="range-dash">ถึง</span>
+            <div class="input-group">
+              <label for="rangeEnd">ถึงเลข</label>
+              <input type="number" id="rangeEnd" value="20" min="0" />
+            </div>
+          </div>
+          <button id="applyRangeBtn" class="btn btn-soft full-width" type="button">
+            สร้างรายการตัวเลขตามช่วง
+          </button>
+        </div>
+
+        <!-- ฟอร์มกรอกเอง -->
+        <div id="customPanel" class="tab-panel hidden">
+          <div class="input-group">
+            <label for="customNumbersInput">กรอกตัวเลข (คั่นด้วยลูกน้ำ , หรือเว้นวรรค)</label>
+            <textarea id="customNumbersInput" rows="3" placeholder="เช่น 1, 5, 8, 12, 20"></textarea>
+          </div>
+          <button id="applyCustomBtn" class="btn btn-soft full-width" type="button">
+            นำเข้าตัวเลขนี้
+          </button>
+        </div>
+
+        <!-- เพิ่มตัวเลขทีละตัว -->
+        <div class="quick-add-box">
+          <input type="number" id="singleNumberInput" placeholder="เพิ่มเลขทีละตัว..." />
+          <button id="addSingleBtn" class="btn btn-outline" type="button">+ เพิ่ม</button>
+        </div>
+
+        <!-- รายการตัวเลขที่เตรียมไว้ -->
+        <div class="number-pool-header">
+          <span>รายการหมายเลข (<span id="poolCountLabel">0</span>)</span>
+          <small>กด × เพื่อลบเลขออกก่อนยืนยัน</small>
+        </div>
+        <div id="numberPool" class="number-pool">
+          <!-- แสดงรายการชิปตัวเลขด้วย JavaScript -->
+        </div>
+
+        <button id="confirmListBtn" class="btn btn-primary full-width" type="button">
+          ✅ ยืนยันรายการและพร้อมจับฉลาก
+        </button>
+      </section>
+
+      <!-- 3. ส่วนจับฉลาก & 4. ส่วนผลลัพธ์ -->
+      <section class="card draw-section">
+        <div class="section-header">
+          <h2>2. เวทีจับฉลากของขวัญ</h2>
+          <span class="gift-mini-icon">✨</span>
+        </div>
+
+        <!-- พื้นที่แสดงกล่องของขวัญและฉลาก 3D -->
+        <div class="stage-wrapper">
+          <div class="spotlight"></div>
+
+          <!-- การ์ดฉลากแบบพลิกเปิด (Flip Card) -->
+          <div id="giftCard" class="gift-card">
+            <!-- ด้านหน้า: ตอนยังไม่จับหรือกำลังสลับเลข -->
+            <div class="gift-face gift-front">
+              <div class="ribbon-h"></div>
+              <div class="ribbon-v"></div>
+              <div id="rollingDisplay" class="rolling-display">?</div>
+              <div id="stageHint" class="stage-hint">ยืนยันรายการแล้วกดเริ่มจับฉลาก!</div>
+            </div>
+
+            <!-- ด้านหลัง: ตอนเปิดเผยผลลัพธ์ -->
+            <div class="gift-face gift-back">
+              <div class="ticket-border">
+                <div class="ticket-top">★ GIFT LUCKY TICKET ★</div>
+                <div class="ticket-label">หมายเลขที่ได้รับคือ</div>
+                <div id="resultNumber" class="result-number">--</div>
+                <div id="resultOrder" class="result-order">ครั้งที่ 1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ปุ่มเริ่มจับฉลาก -->
+        <div class="draw-action">
+          <button id="drawBtn" class="btn btn-draw" type="button" disabled>
+            🎁 เริ่มจับฉลาก!
+          </button>
+          <p id="drawNote" class="draw-note">กรุณากด "ยืนยันรายการ" ทางด้านซ้ายก่อนเริ่มจับฉลาก</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 5. ส่วนประวัติการจับฉลาก -->
+    <section class="card history-section">
+      <div class="section-header">
+        <h2>3. ประวัติการจับฉลาก <span class="history-subtitle">(เรียงจากครั้งแรก → ล่าสุด)</span></h2>
+        <button id="clearHistoryBtn" class="btn btn-danger-outline btn-sm" type="button">
+          ล้างประวัติ
+        </button>
+      </div>
+      <div id="historyList" class="history-list">
+        <div class="empty-state">ยังไม่มีประวัติการจับฉลากในรอบนี้</div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      พัฒนาด้วย HTML, CSS และ JavaScript — พร้อมนำไปต่อยอดใน VS Code ✨
+    </footer>
+  </div>
+
+  <!-- หน้าต่าง Modal ยืนยัน (ใช้สำหรับล้างประวัติ / รีเซ็ต) -->
+  <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-icon">⚠️</div>
+      <h3 id="modalTitle">ยืนยันการดำเนินการ</h3>
+      <p id="modalMessage">คุณแน่ใจหรือไม่?</p>
+      <div class="modal-actions">
+        <button id="modalCancelBtn" class="btn btn-outline" type="button">ยกเลิก</button>
+        <button id="modalConfirmBtn" class="btn btn-danger" type="button">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
